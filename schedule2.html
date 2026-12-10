@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Расписание уроков</title>
+<meta name="claude:search" content="Приложение с расписанием школьных уроков по дням недели. Уроки добавляются вручную или по фото расписания, время ставится по звонкам. Подсвечивает идущий сейчас и следующий урок. Похоже на школьный дневник.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Уроки">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf3fa;--card:#ffffff;--ink:#14233b;--mute:#6b7a90;--line:#dbe5f1;--acc:#d6283f;--acc2:#157347;--onacc:#fff;--snow:rgba(110,150,205,.6);--shadow:0 1px 2px rgba(20,35,59,.06),0 8px 22px rgba(20,35,59,.07);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1424;--card:#14213a;--ink:#eef3fb;--mute:#8fa0ba;--line:#233553;--acc:#ff5d6c;--acc2:#4fd18b;--onacc:#2a0a10;--snow:rgba(255,255,255,.85);--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1424;--card:#14213a;--ink:#eef3fb;--mute:#8fa0ba;--line:#233553;--acc:#ff5d6c;--acc2:#4fd18b;--onacc:#2a0a10;--snow:rgba(255,255,255,.85);--shadow:none;color-scheme:dark}
+:root[data-theme="dark"] .num{background:hsl(var(--h) 35% 24%);color:hsl(var(--h) 80% 82%)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit}
+main{max-width:560px;margin:0 auto;padding:18px 16px 130px}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:6px 0 2px}
+h1{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:0}
+.sum{color:var(--mute);font-size:15px;margin:6px 0 18px}
+.chips{display:flex;gap:6px;margin-bottom:20px}
+.chip{position:relative;flex:1;padding:11px 0 12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font-size:15px;font-weight:600;box-shadow:var(--shadow)}
+.chip.sel{background:var(--ink);color:var(--bg)}
+.chip.today::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.card{--h:200;position:relative;display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:14px 14px 14px 12px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+.num{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:19px;font-weight:800;background:hsl(var(--h) 70% 90%);color:hsl(var(--h) 60% 28%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .num{background:hsl(var(--h) 35% 24%);color:hsl(var(--h) 80% 82%)}}
+.name{font-size:18px;font-weight:600;line-height:1.25}
+.room{font-size:13px;color:var(--mute);margin-top:3px}
+.time{text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35}
+.time span{display:block;color:var(--mute);font-weight:400}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.card.now{background:var(--acc);background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 68%,#000));color:var(--onacc)}
+.card.now .num{background:rgba(255,255,255,.22);color:inherit}
+.card.now .room,.card.now .time span{color:inherit;opacity:.8}
+.card.now i{position:absolute;left:0;bottom:0;height:4px;background:rgba(255,255,255,.55)}
+.card.next .tag{color:var(--acc2)}
+.card.done{opacity:.5}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;line-height:1.5}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.bar div{max-width:560px;margin:0 auto;display:flex;gap:8px}
+.btn{flex:1;padding:15px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn.del{color:#d0342c;flex:0 0 auto}
+.veil{position:fixed;inset:0;background:rgba(10,14,22,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:100%;max-width:560px;max-height:90%;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 14px;font-size:22px;font-weight:800}
+.sheet p{margin:0 0 14px;line-height:1.45;color:var(--mute)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+input,select{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+.acts{display:flex;gap:8px;margin-top:6px}
+.hint{color:#d0342c;font-size:14px;min-height:1.2em;margin:0 0 6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.theme{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
+.ny{display:inline-block;margin:-8px 0 16px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;box-shadow:var(--shadow)}
+.ny:empty{display:none}
+.chip span{display:block;font-size:12px;font-weight:500;opacity:.6;margin-top:1px}
+.chip{padding:10px 0 14px}
+.garland{height:26px;background:radial-gradient(circle 5px at 18px 14px,#ff4d5e 92%,transparent) 0 0/144px 26px repeat-x,radial-gradient(circle 5px at 54px 14px,#ffc83d 92%,transparent) 0 0/144px 26px repeat-x,radial-gradient(circle 5px at 90px 14px,#3ddc84 92%,transparent) 0 0/144px 26px repeat-x,radial-gradient(circle 5px at 126px 14px,#4aa3ff 92%,transparent) 0 0/144px 26px repeat-x,linear-gradient(var(--line),var(--line)) 0 6px/100% 2px no-repeat;animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(.85)}to{filter:brightness(1.2)}}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:var(--snow);animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx,0),110vh,0)}}
+.sheet{animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.garland,.sheet{animation:none}}
+:root{--blue:#2563eb;--cap:#d6e6f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--blue:#6cb2ff;--cap:rgba(255,255,255,.85)}}
+:root[data-theme="dark"]{--blue:#6cb2ff;--cap:rgba(255,255,255,.85)}
+#list.today .card:not(.now) .name{color:var(--blue)}
+main{position:relative}
+.tree{position:absolute;right:18px;top:72px;width:60px;height:auto;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+main::before,main::after{content:"✦";position:absolute;color:var(--acc);opacity:.55;pointer-events:none;animation:tw 2.8s ease-in-out infinite alternate}
+main::before{top:46px;right:96px;font-size:14px}
+main::after{top:118px;right:10px;font-size:11px;animation-delay:1.2s;color:#e0a800}
+@keyframes tw{from{opacity:.15;transform:scale(.8)}to{opacity:.8;transform:scale(1.15)}}
+.card::before{content:"";position:absolute;top:0;left:12px;width:44px;height:7px;border-radius:0 0 10px 10px;background:var(--cap)}
+.card.now::before{background:rgba(255,255,255,.6)}
+.empty::before{content:"🎄";display:block;font-size:46px;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){main::before,main::after{animation:none}}
+.hw{display:inline-block;max-width:100%;margin-top:6px;padding:4px 9px;border-radius:9px;background:rgba(127,127,127,.14);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.card.now .hw{background:rgba(255,255,255,.22)}
+.hw.done{text-decoration:line-through;opacity:.6}
+textarea{display:block;width:100%;min-height:150px;margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:14px ui-monospace,Menlo,monospace}
+.tools{display:flex;gap:8px;align-items:center}
+.cal,.theme{position:relative;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow);display:grid;place-items:center;font-size:19px}
+.cal .ic{width:22px;height:22px}
+.cal .hat{position:absolute;top:-14px;left:-10px;width:30px;transform:rotate(-20deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhead h2{margin:0;font-size:20px}
+.calhead .btn{flex:0 0 44px;padding:8px 0}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.wd{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.day{border:0;border-radius:12px;padding:11px 0;background:var(--card);color:var(--ink);font-size:15px;font-weight:600}
+.day.out{opacity:.35}
+.day.wk{background:var(--line);background:color-mix(in srgb,var(--acc) 22%,var(--card))}
+.day.td{outline:2px solid var(--acc);outline-offset:-2px}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="garland" aria-hidden="true"></div>
+<main>
+<svg class="tree" viewBox="0 0 64 82" aria-hidden="true"><polygon points="32,8 50,34 14,34" fill="#1f8a4c"/><polygon points="32,22 56,54 8,54" fill="#2aa35c"/><polygon points="32,38 60,72 4,72" fill="#1f8a4c"/><rect x="28" y="72" width="8" height="9" fill="#8b5a2b"/><polygon points="32,0 34.5,6 40,6 35.5,9.5 37.5,15 32,11.5 26.5,15 28.5,9.5 24,6 29.5,6" fill="#ffc83d"/><circle cx="26" cy="30" r="3" fill="#ff4d5e"/><circle cx="38" cy="46" r="3" fill="#4aa3ff"/><circle cx="22" cy="60" r="3" fill="#ffc83d"/><circle cx="43" cy="64" r="3" fill="#ff4d5e"/><circle cx="32" cy="54" r="2.5" fill="#fff"/></svg>
+<div class="top"><div class="kicker" id="kicker"></div><div class="tools"><button class="cal" id="cal" aria-label="Календарь"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><svg class="hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M7 22C8 10 16 3 29 5c-4 3-5 9-4 17z" fill="#e5283f"/><rect x="2" y="19" width="36" height="9" rx="4.5" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/><circle cx="31" cy="5" r="4" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/></svg></button><button class="theme" id="theme" aria-label="Сменить тему"></button></div></div>
+<h1 id="day"></h1>
+<p class="sum" id="sum"></p>
+<div class="ny" id="ny"></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+</main>
+<div class="bar"><div>
+<button class="btn pri" id="add">🎁 Добавить урок</button>
+<button class="btn" id="photoBtn" style="display:none">По фото</button>
+<button class="btn" id="more" aria-label="Ещё" style="flex:0 0 58px">⋯</button>
+</div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="modal"></div>
+<script>
+var DAYS=["Пн","Вт","Ср","Чт","Пт","Сб"],FULL=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+var BELLS=[["08:30","09:15"],["09:25","10:10"],["10:30","11:15"],["11:25","12:10"],["12:30","13:15"],["13:25","14:10"],["14:20","15:05"]];
+var data={1:[],2:[],3:[],4:[],5:[],6:[]};
+try{var s0=localStorage.getItem("schedule-v1");if(s0)data=JSON.parse(s0)}catch(e){}
+function save(){try{localStorage.setItem("schedule-v1",JSON.stringify(data))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function mins(t){var p=t.split(":");return +p[0]*60+ +p[1]}
+function sorted(d){return (data[d]||[]).slice().sort(function(a,b){return mins(a.start)-mins(b.start)})}
+function numOf(st){for(var i=0;i<BELLS.length;i++)if(BELLS[i][0]===st)return i+1;return 0}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function plural(n){var a=n%10,b=n%100;return n+" "+(a===1&&b!==11?"урок":(a>=2&&a<=4&&(b<10||b>=20))?"урока":"уроков")}
+var d0=new Date().getDay(),sel=d0===0?1:d0,td=d0===6?1:(d0+1)%7;
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+function monOf(d){return addDays(d,-((d.getDay()+6)%7))}
+var ANCHOR=new Date(2026,11,7);
+function weekIdx(m){return Math.round((m-ANCHOR)/(7*864e5))}
+var viewMon=monOf(d0===0?addDays(new Date(),1):new Date());
+function splitAlt(s){return s.split('/').map(function(x){return x.trim()}).filter(Boolean)}
+function resolve(L){var p=splitAlt(L.subject);if(p.length<2)return L.subject;var n=p.length,ph=L.ph==null?1:L.ph;return p[(((ph+weekIdx(viewMon))%n)+n)%n]}
+(function(){var n=new Date(),nm=n.getHours()*60+n.getMinutes();if(d0>=1&&d0<=6){var l=sorted(d0);if(l.length&&nm>=mins(l[l.length-1].end)){sel=td;if(d0===6)viewMon=addDays(viewMon,7)}}})();
+
+function render(){
+  var now=new Date(),nm=now.getHours()*60+now.getMinutes(),isToday=sel===now.getDay()&&addDays(viewMon,sel-1).toDateString()===now.toDateString();
+  var list=sorted(sel);
+  $("kicker").textContent=isToday?now.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}):(weekIdx(viewMon)===weekIdx(monOf(now))&&d0!==0?(sel===(d0+1)%7?"Завтра":"Расписание"):rangeText());
+  $("day").textContent=FULL[sel-1];$("sum").className=isToday?"sum today":"sum";$("ny").textContent=nyText();
+  var left=isToday?list.filter(function(x){return nm<mins(x.end)}).length:0;
+  var pre=isToday&&left<list.length?(left?"Осталось "+left+" из "+list.length:"Уроки закончились"):plural(list.length);
+  $("sum").textContent=list.length?pre+", с "+list[0].start+" до "+list[list.length-1].end:"В этот день уроков нет";
+  var ch=$("chips");ch.innerHTML="";
+  DAYS.forEach(function(n,i){var d=i+1,dt=addDays(viewMon,i),b=el("button","chip"+(d===sel?" sel":"")+(dt.toDateString()===new Date().toDateString()?" today":""),n);b.appendChild(el("span",null,dt.getDate()));b.onclick=function(){sel=d;render()};ch.appendChild(b)});
+  var box=$("list");box.innerHTML="";box.className=isToday?"today":"";
+  if(!list.length)box.appendChild(el("div","empty","Пока пусто. Нажми «Добавить урок» или загрузи расписание по фото."));
+  var cur=isToday&&list.some(function(x){return nm>=mins(x.start)&&nm<mins(x.end)});
+  var nextDone=false;
+  list.forEach(function(L){
+    var cls="card",tag="",prog=0;
+    if(isToday){
+      if(nm>=mins(L.start)&&nm<mins(L.end)){cls+=" now";tag="Идёт сейчас";prog=(nm-mins(L.start))/(mins(L.end)-mins(L.start))*100}
+      else if(nm>=mins(L.end))cls+=" done";
+      else if(!cur&&!nextDone){cls+=" next";tag="Дальше";nextDone=true}
+    }
+    var b=el("button",cls);b.style.setProperty("--h",hue(resolve(L)));
+    b.appendChild(el("div","num",numOf(L.start)||"·"));
+    var m=el("div");if(tag)m.appendChild(el("div","tag",tag));
+    m.appendChild(el("div","name",resolve(L)));if(L.room)m.appendChild(el("div","room","Кабинет "+L.room));if(L.hw){var hw=el("div","hw"+(L.hwDone?" done":""),(L.hwDone?"✅ ":"📝 ")+L.hw);hw.onclick=function(e){e.stopPropagation();L.hwDone=!L.hwDone;save();render()};m.appendChild(hw)}
+    b.appendChild(m);
+    var t=el("div","time",L.start);t.appendChild(el("span",null,L.end));b.appendChild(t);
+    if(prog){var i=document.createElement("i");i.style.width=prog+"%";b.appendChild(i)}
+    b.onclick=function(){openForm(L)};
+    box.appendChild(b);
+  });
+}
+
+function closeModal(){$("modal").innerHTML=""}
+function modal(){closeModal();var v=el("div","veil"),s=el("div","sheet");v.appendChild(s);v.onclick=function(e){if(e.target===v)closeModal()};$("modal").appendChild(v);return s}
+function btn(txt,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),txt);b.onclick=fn;return b}
+function field(lbl,type,val,ph){var l=el("label",null,lbl),i=el("input");i.type=type;i.value=val||"";if(ph)i.placeholder=ph;l.appendChild(i);return{l:l,i:i}}
+
+function openForm(L){
+  var sh=modal();sh.appendChild(el("h2",null,L?"Изменить урок":"Новый урок, "+FULL[sel-1].toLowerCase()));
+  var cnt=(data[sel]||[]).length,startNum=L?numOf(L.start):Math.min(cnt+1,7);
+  var sl=el("label",null,"Номер урока"),ns=el("select");
+  for(var k=1;k<=7;k++){var o=el("option",null,k+" урок");o.value=k;ns.appendChild(o)}
+  var o0=el("option",null,"Своё время");o0.value=0;ns.appendChild(o0);ns.value=startNum;sl.appendChild(ns);sh.appendChild(sl);
+  var row=el("div","row");
+  var a=field("Начало","time",L?L.start:BELLS[startNum-1][0]),b=field("Конец","time",L?L.end:BELLS[startNum-1][1]);
+  row.appendChild(a.l);row.appendChild(b.l);sh.appendChild(row);
+  ns.onchange=function(){var n=+ns.value;if(n){a.i.value=BELLS[n-1][0];b.i.value=BELLS[n-1][1]}};
+  var n1=field("Предмет","text",L?L.subject:"","Например, ЗБД/Зарубежная литература"),r1=field("Кабинет","text",L?L.room:"","Например, 204");
+  sh.appendChild(n1.l);
+  var pl=el('label',null,'Что идёт на выбранной неделе'),ps=el('select');pl.appendChild(ps);sh.appendChild(pl);
+  function fillPh(){var parts=splitAlt(n1.i.value),n=parts.length;pl.style.display=n>1?'':'none';ps.innerHTML='';parts.forEach(function(p,i){var o=el('option',null,p);o.value=i;ps.appendChild(o)});if(n>1){var ph=L&&L.ph!=null?L.ph:1;ps.value=(((ph+weekIdx(viewMon))%n)+n)%n}}
+  n1.i.addEventListener('input',fillPh);fillPh();
+  sh.appendChild(r1.l);
+  var h1=field("Домашнее задание","text",L&&L.hw?L.hw:"","Например, упр. 5 на стр. 42");sh.appendChild(h1.l);subsList(n1.i,sh);
+  var hint=el("p","hint");sh.appendChild(hint);
+  var ac=el("div","acts");
+  ac.appendChild(btn("Сохранить","pri",function(){
+    var subj=n1.i.value.trim();
+    if(!subj){hint.textContent="Введи название предмета.";return}
+    if(!a.i.value||!b.i.value||mins(b.i.value)<=mins(a.i.value)){hint.textContent="Конец урока должен быть позже начала.";return}
+    var pp=splitAlt(subj),ph=null;if(pp.length>1){var pn=pp.length;ph=(((+ps.value-weekIdx(viewMon))%pn)+pn)%pn}
+    if(L){L.start=a.i.value;L.end=b.i.value;L.subject=subj;L.room=r1.i.value.trim();L.hw=h1.i.value.trim();L.ph=ph}
+    else data[sel].push({id:Date.now()+"",start:a.i.value,end:b.i.value,subject:subj,room:r1.i.value.trim(),hw:h1.i.value.trim(),ph:ph});
+    save();closeModal();render();
+  }));
+  if(L)ac.appendChild(btn("Удалить","del",function(){data[sel]=data[sel].filter(function(x){return x!==L});save();closeModal();render()}));
+  sh.appendChild(ac);
+}
+$("add").onclick=function(){openForm(null)};
+$("more").onclick=openMenu;
+var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function rangeText(){var a=viewMon,b=addDays(viewMon,5);return a.getDate()+(a.getMonth()===b.getMonth()?'':' '+MG[a.getMonth()])+'–'+b.getDate()+' '+MG[b.getMonth()]}
+$('cal').onclick=function(){calView(viewMon.getFullYear(),viewMon.getMonth())};
+function calView(y,m){var sh=modal(),head=el('div','calhead');
+  head.appendChild(btn('‹',null,function(){calView(m?y:y-1,m?m-1:11)}));
+  head.appendChild(el('h2',null,(m===11||m===0?'🎅 ':'')+MN[m]+' '+y));
+  head.appendChild(btn('›',null,function(){calView(m<11?y:y+1,m<11?m+1:0)}));sh.appendChild(head);
+  var g=el('div','calgrid');['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(function(n){g.appendChild(el('span','wd',n))});
+  var first=new Date(y,m,1),st=addDays(first,-((first.getDay()+6)%7)),today=new Date().toDateString();
+  for(var i=0;i<42;i++){var d=addDays(st,i);if(i>=35&&d.getMonth()!==m)break;
+    (function(d){var c=el('button','day'+(d.getMonth()!==m?' out':'')+(monOf(d).getTime()===viewMon.getTime()?' wk':'')+(d.toDateString()===today?' td':''),d.getDate());c.onclick=function(){viewMon=monOf(d);var k=(d.getDay()+6)%7;sel=k>5?1:k+1;closeModal();render()};g.appendChild(c)})(d)}
+  sh.appendChild(g);
+  var ac=el('div','acts');ac.appendChild(btn('Эта неделя','pri',function(){viewMon=monOf(d0===0?addDays(new Date(),1):new Date());sel=d0===0?1:d0;closeModal();render()}));ac.appendChild(btn('Закрыть',null,closeModal));sh.appendChild(ac)}
+function subsList(inp,host){var set={};for(var d=1;d<=6;d++)(data[d]||[]).forEach(function(x){set[x.subject]=1});var dl=document.createElement('datalist');dl.id='subs';Object.keys(set).forEach(function(k){var o=document.createElement('option');o.value=k;dl.appendChild(o)});host.appendChild(dl);inp.setAttribute('list','subs')}
+function listBtn(txt,fn){var b=btn(txt,null,fn);b.style.cssText='display:block;width:100%;margin-bottom:8px;text-align:left';return b}
+function closeBtn(sh){var c=btn('Закрыть',null,closeModal);c.style.width='100%';sh.appendChild(c)}
+function openMenu(){var sh=modal();sh.appendChild(el('h2',null,'Ещё'));
+  sh.appendChild(listBtn('📋 Вся домашка',hwList));sh.appendChild(listBtn('🔔 Звонки',bellsView));sh.appendChild(listBtn('💾 Скопировать расписание',copyData));sh.appendChild(listBtn('📥 Вставить расписание',pasteView));sh.appendChild(listBtn('🗑 Очистить всё',clearView));closeBtn(sh)}
+function hwList(){var sh=modal();sh.appendChild(el('h2',null,'Вся домашка'));var n=0;
+  for(var d=1;d<=6;d++)sorted(d).forEach(function(L){if(L.hw&&!L.hwDone){n++;sh.appendChild(listBtn(DAYS[d-1]+' · '+L.subject+': '+L.hw,function(){L.hwDone=true;save();render();hwList()}))}});
+  sh.appendChild(el('p',null,n?'Нажми на задание, чтобы отметить его сделанным.':'Домашки нет 🎉'));closeBtn(sh)}
+function bellsView(){var sh=modal();sh.appendChild(el('h2',null,'Звонки'));var p=el('p',null,BELLS.map(function(b,i){return (i+1)+' урок: '+b[0]+'–'+b[1]}).join('\n'));p.style.whiteSpace='pre-line';sh.appendChild(p);closeBtn(sh)}
+function copyData(){var t=JSON.stringify(data);
+  function manual(){var sh=modal();sh.appendChild(el('h2',null,'Скопируй вручную'));var ta=el('textarea');ta.value=t;ta.readOnly=true;sh.appendChild(ta);closeBtn(sh);ta.focus();ta.select()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){info('Расписание скопировано. Вставь его в заметки, чтобы сохранить копию.','Готово')},manual)}else manual()}
+function pasteView(){var sh=modal();sh.appendChild(el('h2',null,'Вставить расписание'));sh.appendChild(el('p',null,'Вставь сюда ранее скопированный текст. Текущее расписание будет заменено.'));var ta=el('textarea');sh.appendChild(ta);var h=el('p','hint');sh.appendChild(h);
+  var ac=el('div','acts');ac.appendChild(btn('Загрузить','pri',function(){try{var j=JSON.parse(ta.value),nd={},rx=/^\d{1,2}:\d{2}$/;for(var d=1;d<=6;d++){var a=j[d]||[];if(!Array.isArray(a))throw 0;a.forEach(function(x){if(typeof x.subject!=='string'||!rx.test(x.start)||!rx.test(x.end))throw 0});nd[d]=a}data=nd;save();closeModal();render()}catch(e){h.textContent='Не получилось прочитать. Вставь текст целиком, как он был скопирован.'}}));ac.appendChild(btn('Отмена',null,closeModal));sh.appendChild(ac)}
+function clearView(){var sh=modal();sh.appendChild(el('h2',null,'Удалить все уроки?'));sh.appendChild(el('p',null,'Это нельзя отменить. Сначала можно скопировать расписание.'));
+  var ac=el('div','acts');ac.appendChild(btn('Удалить всё','del',function(){data={1:[],2:[],3:[],4:[],5:[],6:[]};save();closeModal();render()}));ac.appendChild(btn('Отмена','pri',closeModal));sh.appendChild(ac)}
+
+var sampleFn=null;
+(async function(){try{
+  if(window.claude&&claude.use){sampleFn=await claude.use("sample");
+    if(sampleFn){var ok=true;try{ok=!!(await sampleFn.limits()).images}catch(e){}
+      if(ok)$("photoBtn").style.display=""}}
+}catch(e){}})();
+
+var PROMPT=`На фото расписание занятий на неделю. Верни ТОЛЬКО JSON без пояснений и без markdown в таком виде:
+{"days":{"1":[{"num":1,"subject":"Математика","room":"204","group":null}],"2":[],"3":[],"4":[],"5":[],"6":[]}}
+Ключи days: 1=понедельник, 2=вторник, 3=среда, 4=четверг, 5=пятница, 6=суббота. Обязательно разбери ВСЕ дни, которые есть на фото, каждый день отдельным списком.
+num: номер урока в этот день от 1 до 7, как подписано на фото; если номера не подписаны, считай сверху вниз по порядку. Время указывать не нужно.
+subject: название как на фото. Если в клетке несколько предметов через слэш (например ЗБД/Зарубежная литература), оставь их одной строкой через слэш.
+room: кабинет или пустая строка.
+group: 1 или 2 ТОЛЬКО если на фото явно стоит пометка группы или подгруппы («1 гр.», «2 гр.», «подгруппа 1»), иначе null. Если в одной клетке разные предметы для 1 и 2 группы, верни два отдельных урока с одинаковым num.
+Не выдумывай уроки, которых нет на фото.`;
+
+function shrink(file){return new Promise(function(res){
+  var img=new Image(),u=URL.createObjectURL(file);
+  img.onload=function(){var s=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){res(b||file)},"image/jpeg",.85)};
+  img.onerror=function(){res(file)};img.src=u})}
+function parseJson(t){var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<=a)throw {code:"invalid_json"};return JSON.parse(t.slice(a,b+1))}
+function info(msg,title){var sh=modal();if(title)sh.appendChild(el("h2",null,title));sh.appendChild(el("p",null,msg));var ac=el("div","acts");ac.appendChild(btn("Закрыть",null,closeModal));sh.appendChild(ac)}
+function errText(c){
+  var m={not_granted:"Нужно разрешить доступ к Claude, иначе фото не прочитать.",image_rejected:"Фото не подошло. Попробуй другое, лучше JPG или PNG.",rate_limited:"Слишком много запросов. Подожди минуту.",invalid_json:"Не получилось разобрать ответ. Попробуй сфотографировать ближе и ровнее.",empty_completion:"Ответ пришёл пустым. Попробуй ещё раз.",prompt_too_large:"Фото слишком большое."};
+  return (m[c]||"Не получилось прочитать фото.")+" (код: "+(c||"неизвестно")+")"}
+
+$("photoBtn").onclick=function(){$("file").click()};
+$("file").onchange=async function(e){
+  var f=e.target.files[0];e.target.value="";if(!f||!sampleFn)return;
+  var sh=modal();sh.appendChild(el("h2",null,"Читаю фото"));sh.appendChild(el("p",null,"Это может занять около минуты…"));
+  try{
+    var blob=await shrink(f);
+    var r=await sampleFn(PROMPT,{images:[blob],cache:false});
+    var j=parseJson(r.text),out=[];
+    for(var d=1;d<=6;d++){var arr=(j.days&&(j.days[d]||j.days[String(d)]))||[];
+      arr.forEach(function(x,idx){
+        var subj=String(x.subject||"").trim();if(!subj)return;
+        var n=Math.round(+x.num);if(!(n>=1))n=idx+1;if(n>7)n=7;
+        var g=+x.group===1||+x.group===2?+x.group:null;
+        out.push({day:d,num:n,subject:subj,room:String(x.room||"").trim(),group:g});
+      })}
+    if(!out.length){info("Не нашёл уроков на фото. Попробуй сфотографировать ближе и ровнее.","Ничего не нашёл");return}
+    var g1=out.some(function(l){return l.group===1}),g2=out.some(function(l){return l.group===2});
+    if(g1&&g2)askGroup(out);else preview(out);
+  }catch(err){info(errText(err&&err.code),"Не получилось")}
+};
+function askGroup(list){
+  var sh=modal();sh.appendChild(el("h2",null,"Ты в какой группе?"));
+  var ac=el("div","acts");
+  [1,2].forEach(function(g){ac.appendChild(btn(g+" группа","pri",function(){preview(list.filter(function(l){return !l.group||l.group===g}))}))});
+  sh.appendChild(ac);
+}
+function preview(list){
+  var sh=modal();sh.appendChild(el("h2",null,"Нашёл уроков: "+list.length));
+  var per=[];for(var d=1;d<=6;d++){var c=list.filter(function(l){return l.day===d}).length;if(c)per.push(DAYS[d-1]+" "+c)}
+  sh.appendChild(el("p",null,per.join(" · ")+". Время поставлено по звонкам. Проверь результат после добавления."));
+  function apply(rep){
+    if(rep)data={1:[],2:[],3:[],4:[],5:[],6:[]};
+    list.forEach(function(l,i){data[l.day].push({id:Date.now()+"-"+i,start:BELLS[l.num-1][0],end:BELLS[l.num-1][1],subject:l.subject,room:l.room})});
+    save();closeModal();render();
+  }
+  var a1=el("div","acts");a1.appendChild(btn("Заменить моё расписание","pri",function(){apply(true)}));sh.appendChild(a1);
+  var a2=el("div","acts");a2.appendChild(btn("Добавить к текущему",null,function(){apply(false)}));a2.appendChild(btn("Отмена",null,closeModal));sh.appendChild(a2);
+}
+function nyText(){var n=new Date(),m=n.getMonth(),dd=n.getDate();if(m===0&&dd<=10)return "🎉 С Новым годом!";var t=new Date(n.getFullYear()+1,0,1),days=Math.ceil((t-n)/864e5);if(m<10||days>45)return "";if(days<=1)return "🎄 Новый год уже сегодня!";var a=days%10,b=days%100;return "🎄 До Нового года: "+days+" "+(a===1&&b!==11?"день":(a>=2&&a<=4&&(b<10||b>=20))?"дня":"дней")}
+try{var th=localStorage.getItem("schedule-theme");if(th)document.documentElement.setAttribute("data-theme",th)}catch(e){}
+function curTheme(){var t=document.documentElement.getAttribute("data-theme");if(t)return t;return window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}
+function themeLabel(){$("theme").textContent=curTheme()==="dark"?"☀":"☾"}
+$("theme").onclick=function(){var t=curTheme()==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("schedule-theme",t)}catch(e){}themeLabel()};
+themeLabel();
+(function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)return;var s=el("div","snow");s.setAttribute("aria-hidden","true");for(var i=0;i<24;i++){var f=el("i"),z=3+Math.random()*4;f.style.cssText="left:"+Math.random()*100+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+Math.random()*14+"s;--dx:"+(Math.random()*60-30)+"px";s.appendChild(f)}document.body.appendChild(s)})();
+render();
+setInterval(function(){if(!$("modal").firstChild)render()},30000);
+</script>
+</body>
+</html>
