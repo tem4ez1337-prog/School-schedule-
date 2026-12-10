@@ -100,6 +100,11 @@ textarea{display:block;width:100%;min-height:150px;margin:0 0 12px;padding:12px;
 .day.out{opacity:.35}
 .day.wk{background:var(--line);background:color-mix(in srgb,var(--acc) 22%,var(--card))}
 .day.td{outline:2px solid var(--acc);outline-offset:-2px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.lang button{border:0;background:transparent;color:var(--mute);padding:0 10px;height:42px;font-size:13px;font-weight:700}
+.lang button.on{background:var(--ink);color:var(--bg)}
+.bar .btn{font-size:15px;padding:14px 8px;white-space:nowrap}
+.bar #add{flex:2}
 [hidden]{display:none!important}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
@@ -108,7 +113,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="garland" aria-hidden="true"></div>
 <main>
 <svg class="tree" viewBox="0 0 64 82" aria-hidden="true"><polygon points="32,8 50,34 14,34" fill="#1f8a4c"/><polygon points="32,22 56,54 8,54" fill="#2aa35c"/><polygon points="32,38 60,72 4,72" fill="#1f8a4c"/><rect x="28" y="72" width="8" height="9" fill="#8b5a2b"/><polygon points="32,0 34.5,6 40,6 35.5,9.5 37.5,15 32,11.5 26.5,15 28.5,9.5 24,6 29.5,6" fill="#ffc83d"/><circle cx="26" cy="30" r="3" fill="#ff4d5e"/><circle cx="38" cy="46" r="3" fill="#4aa3ff"/><circle cx="22" cy="60" r="3" fill="#ffc83d"/><circle cx="43" cy="64" r="3" fill="#ff4d5e"/><circle cx="32" cy="54" r="2.5" fill="#fff"/></svg>
-<div class="top"><div class="kicker" id="kicker"></div><div class="tools"><button class="cal" id="cal" aria-label="Календарь"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><svg class="hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M7 22C8 10 16 3 29 5c-4 3-5 9-4 17z" fill="#e5283f"/><rect x="2" y="19" width="36" height="9" rx="4.5" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/><circle cx="31" cy="5" r="4" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/></svg></button><button class="theme" id="theme" aria-label="Сменить тему"></button></div></div>
+<div class="top"><div class="kicker" id="kicker"></div><div class="tools"><div class="lang" id="lang"><button data-l="ru">RU</button><button data-l="uk">UA</button></div><button class="cal" id="cal" aria-label="Календарь"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><svg class="hat" viewBox="0 0 40 30" aria-hidden="true"><path d="M7 22C8 10 16 3 29 5c-4 3-5 9-4 17z" fill="#e5283f"/><rect x="2" y="19" width="36" height="9" rx="4.5" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/><circle cx="31" cy="5" r="4" fill="#fff" stroke="#c9d3e0" stroke-width=".8"/></svg></button><button class="theme" id="theme" aria-label="Сменить тему"></button></div></div>
 <h1 id="day"></h1>
 <p class="sum" id="sum"></p>
 <div class="ny" id="ny"></div>
@@ -117,10 +122,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </main>
 <div class="bar"><div>
 <button class="btn pri" id="add">🎁 Добавить урок</button>
-<button class="btn" id="photoBtn" style="display:none">По фото</button>
+<button class="btn" id="photoView">🖼 Фото</button>
+<button class="btn" id="photoBtn" aria-label="По фото" style="display:none;flex:0 0 52px">📷</button>
 <button class="btn" id="more" aria-label="Ещё" style="flex:0 0 58px">⋯</button>
 </div></div>
 <input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="pfile" accept="image/*" hidden>
 <div id="modal"></div>
 <script>
 var DAYS=["Пн","Вт","Ср","Чт","Пт","Сб"],FULL=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
@@ -138,6 +145,7 @@ function plural(n){var a=n%10,b=n%100;return n+" "+(a===1&&b!==11?"урок":(a>
 var d0=new Date().getDay(),sel=d0===0?1:d0,td=d0===6?1:(d0+1)%7;
 function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
 function monOf(d){return addDays(d,-((d.getDay()+6)%7))}
+var LANG='ru';try{LANG=localStorage.getItem('schedule-lang')||'ru'}catch(e){}
 var ANCHOR=new Date(2026,11,7);
 function weekIdx(m){return Math.round((m-ANCHOR)/(7*864e5))}
 var viewMon=monOf(d0===0?addDays(new Date(),1):new Date());
@@ -148,7 +156,7 @@ function resolve(L){var p=splitAlt(L.subject);if(p.length<2)return L.subject;var
 function render(){
   var now=new Date(),nm=now.getHours()*60+now.getMinutes(),isToday=sel===now.getDay()&&addDays(viewMon,sel-1).toDateString()===now.toDateString();
   var list=sorted(sel);
-  $("kicker").textContent=isToday?now.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}):(weekIdx(viewMon)===weekIdx(monOf(now))&&d0!==0?(sel===(d0+1)%7?"Завтра":"Расписание"):rangeText());
+  $("kicker").textContent=isToday?now.toLocaleDateString(LANG==='uk'?"uk-UA":"ru-RU",{weekday:"long",day:"numeric",month:"long"}):(weekIdx(viewMon)===weekIdx(monOf(now))&&d0!==0?(sel===(d0+1)%7?"Завтра":"Расписание"):rangeText());
   $("day").textContent=FULL[sel-1];$("sum").className=isToday?"sum today":"sum";$("ny").textContent=nyText();
   var left=isToday?list.filter(function(x){return nm<mins(x.end)}).length:0;
   var pre=isToday&&left<list.length?(left?"Осталось "+left+" из "+list.length:"Уроки закончились"):plural(list.length);
@@ -216,6 +224,16 @@ function openForm(L){
 }
 $("add").onclick=function(){openForm(null)};
 $("more").onclick=openMenu;
+function getPhoto(){try{return localStorage.getItem('schedule-photo')}catch(e){return null}}
+function photoView(){var sh=modal();sh.appendChild(el('h2',null,'Фото расписания'));var p=getPhoto();
+  if(p){var im=el('img');im.src=p;im.alt='Фото расписания';im.style.cssText='width:100%;border-radius:14px;margin-bottom:12px;display:block';sh.appendChild(im)}
+  else sh.appendChild(el('p',null,'Фото пока нет. Загрузи снимок расписания, чтобы он всегда был под рукой.'));
+  var ac=el('div','acts');ac.appendChild(btn(p?'Заменить фото':'Загрузить фото','pri',function(){$('pfile').click()}));
+  if(p)ac.appendChild(btn('Удалить','del',function(){try{localStorage.removeItem('schedule-photo')}catch(e){}photoView()}));sh.appendChild(ac);
+  var c=el('div','acts');c.appendChild(btn('Закрыть',null,closeModal));sh.appendChild(c)}
+$('pfile').onchange=async function(e){var f=e.target.files[0];e.target.value='';if(!f)return;
+  try{var b=await shrink(f);var url=await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(b)});localStorage.setItem('schedule-photo',url);photoView()}
+  catch(err){info('Не получилось сохранить фото. Возможно, не хватает места в браузере. Попробуй фото поменьше.','Ошибка')}};
 var MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 function rangeText(){var a=viewMon,b=addDays(viewMon,5);return a.getDate()+(a.getMonth()===b.getMonth()?'':' '+MG[a.getMonth()])+'–'+b.getDate()+' '+MG[b.getMonth()]}
@@ -234,7 +252,7 @@ function subsList(inp,host){var set={};for(var d=1;d<=6;d++)(data[d]||[]).forEac
 function listBtn(txt,fn){var b=btn(txt,null,fn);b.style.cssText='display:block;width:100%;margin-bottom:8px;text-align:left';return b}
 function closeBtn(sh){var c=btn('Закрыть',null,closeModal);c.style.width='100%';sh.appendChild(c)}
 function openMenu(){var sh=modal();sh.appendChild(el('h2',null,'Ещё'));
-  sh.appendChild(listBtn('📋 Вся домашка',hwList));sh.appendChild(listBtn('🔔 Звонки',bellsView));sh.appendChild(listBtn('💾 Скопировать расписание',copyData));sh.appendChild(listBtn('📥 Вставить расписание',pasteView));sh.appendChild(listBtn('🗑 Очистить всё',clearView));closeBtn(sh)}
+  sh.appendChild(listBtn('🖼 Фото расписания',photoView));sh.appendChild(listBtn('📋 Вся домашка',hwList));sh.appendChild(listBtn('🔔 Звонки',bellsView));sh.appendChild(listBtn('💾 Скопировать расписание',copyData));sh.appendChild(listBtn('📥 Вставить расписание',pasteView));sh.appendChild(listBtn('🗑 Очистить всё',clearView));closeBtn(sh)}
 function hwList(){var sh=modal();sh.appendChild(el('h2',null,'Вся домашка'));var n=0;
   for(var d=1;d<=6;d++)sorted(d).forEach(function(L){if(L.hw&&!L.hwDone){n++;sh.appendChild(listBtn(DAYS[d-1]+' · '+L.subject+': '+L.hw,function(){L.hwDone=true;save();render();hwList()}))}});
   sh.appendChild(el('p',null,n?'Нажми на задание, чтобы отметить его сделанным.':'Домашки нет 🎉'));closeBtn(sh)}
@@ -318,7 +336,36 @@ function themeLabel(){$("theme").textContent=curTheme()==="dark"?"☀":"☾"}
 $("theme").onclick=function(){var t=curTheme()==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("schedule-theme",t)}catch(e){}themeLabel()};
 themeLabel();
 (function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)return;var s=el("div","snow");s.setAttribute("aria-hidden","true");for(var i=0;i<24;i++){var f=el("i"),z=3+Math.random()*4;f.style.cssText="left:"+Math.random()*100+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+Math.random()*14+"s;--dx:"+(Math.random()*60-30)+"px";s.appendChild(f)}document.body.appendChild(s)})();
+var UK={'Понедельник':'Понеділок','Вторник':'Вівторок','Среда':'Середа','Четверг':'Четвер','Пятница':'П’ятниця','Суббота':'Субота','Расписание':'Розклад','Идёт сейчас':'Іде зараз','Дальше':'Далі','В этот день уроков нет':'У цей день уроків немає','Пока пусто. Нажми «Добавить урок» или загрузи расписание по фото.':'Поки порожньо. Натисни «Додати урок» або завантаж розклад із фото.','🎁 Добавить урок':'🎁 Додати урок','🎉 С Новым годом!':'🎉 З Новим роком!','🎄 Новый год уже сегодня!':'🎄 Новий рік вже сьогодні!','Изменить урок':'Змінити урок','Номер урока':'Номер уроку','Своё время':'Свій час','Начало':'Початок','Конец':'Кінець','Кабинет':'Кабінет','Домашнее задание':'Домашнє завдання','Что идёт на выбранной неделе':'Що йде на вибраному тижні','Сохранить':'Зберегти','Удалить':'Видалити','Закрыть':'Закрити','Отмена':'Скасувати','Введи название предмета.':'Введи назву предмета.','Конец урока должен быть позже начала.':'Кінець уроку має бути пізніше за початок.','Например, ЗБД/Зарубежная литература':'Наприклад, ЗБД/Зарубіжна література','Например, 204':'Наприклад, 204','Например, упр. 5 на стр. 42':'Наприклад, вправа 5 на стор. 42','Ещё':'Ще','📋 Вся домашка':'📋 Усе домашнє завдання','🔔 Звонки':'🔔 Дзвінки','💾 Скопировать расписание':'💾 Скопіювати розклад','📥 Вставить расписание':'📥 Вставити розклад','🗑 Очистить всё':'🗑 Очистити все','🖼 Фото расписания':'🖼 Фото розкладу','Вся домашка':'Усе домашнє завдання','Нажми на задание, чтобы отметить его сделанным.':'Натисни на завдання, щоб позначити його виконаним.','Домашки нет 🎉':'Домашнього завдання немає 🎉','Звонки':'Дзвінки','Расписание скопировано. Вставь его в заметки, чтобы сохранить копию.':'Розклад скопійовано. Встав його в нотатки, щоб зберегти копію.','Скопируй вручную':'Скопіюй вручну','Вставить расписание':'Вставити розклад','Вставь сюда ранее скопированный текст. Текущее расписание будет заменено.':'Встав сюди раніше скопійований текст. Поточний розклад буде замінено.','Загрузить':'Завантажити','Не получилось прочитать. Вставь текст целиком, как он был скопирован.':'Не вдалося прочитати. Встав текст повністю, як його було скопійовано.','Удалить все уроки?':'Видалити всі уроки?','Это нельзя отменить. Сначала можно скопировать расписание.':'Це не можна скасувати. Спочатку можна скопіювати розклад.','Удалить всё':'Видалити все','Эта неделя':'Цей тиждень','Фото расписания':'Фото розкладу','Фото пока нет. Загрузи снимок расписания, чтобы он всегда был под рукой.':'Фото поки немає. Завантаж знімок розкладу, щоб він завжди був під рукою.','Загрузить фото':'Завантажити фото','Заменить фото':'Замінити фото','Не получилось сохранить фото. Возможно, не хватает места в браузере. Попробуй фото поменьше.':'Не вдалося зберегти фото. Можливо, не вистачає місця в браузері. Спробуй менше фото.','Ошибка':'Помилка','Это может занять около минуты…':'Це може зайняти близько хвилини…','Не получилось':'Не вдалося','Ничего не нашёл':'Нічого не знайшов','Не нашёл уроков на фото. Попробуй сфотографировать ближе и ровнее.':'Не знайшов уроків на фото. Спробуй сфотографувати ближче та рівніше.','Ты в какой группе?':'Ти в якій групі?','Заменить моё расписание':'Замінити мій розклад','Добавить к текущему':'Додати до поточного','Нужно разрешить доступ к Claude, иначе фото не прочитать.':'Потрібно дозволити доступ до Claude, інакше фото не прочитати.','Фото не подошло. Попробуй другое, лучше JPG или PNG.':'Фото не підійшло. Спробуй інше, краще JPG або PNG.','Слишком много запросов. Подожди минуту.':'Забагато запитів. Зачекай хвилину.','Не получилось разобрать ответ. Попробуй сфотографировать ближе и ровнее.':'Не вдалося розібрати відповідь. Спробуй сфотографувати ближче та рівніше.','Ответ пришёл пустым. Попробуй ещё раз.':'Відповідь прийшла порожньою. Спробуй ще раз.','Фото слишком большое.':'Фото завелике.','Не получилось прочитать фото.':'Не вдалося прочитати фото.'};
+var TOK={'Январь':'Січень','Февраль':'Лютий','Март':'Березень','Апрель':'Квітень','Май':'Травень','Июнь':'Червень','Июль':'Липень','Август':'Серпень','Сентябрь':'Вересень','Октябрь':'Жовтень','Ноябрь':'Листопад','Декабрь':'Грудень','января':'січня','февраля':'лютого','марта':'березня','апреля':'квітня','мая':'травня','июня':'червня','июля':'липня','августа':'серпня','сентября':'вересня','октября':'жовтня','ноября':'листопада','декабря':'грудня','понедельник':'понеділок','вторник':'вівторок','среда':'середа','четверг':'четвер','пятница':'п’ятниця','суббота':'субота'};
+function ukPl(n,a,b,c){var x=n%10,y=n%100;return x===1&&y!==11?a:(x>=2&&x<=4&&(y<10||y>=20))?b:c}
+function tokMap(s){return s.replace(/[А-Яа-яЁё]+/g,function(w){return TOK[w]||w})}
+function tr(s){
+  if(UK[s]!==undefined)return UK[s];
+  var m;
+  if(m=/^([0-9]+) (?:урок|урока|уроков), с (.+)$/.exec(s))return m[1]+' '+ukPl(+m[1],'урок','уроки','уроків')+', з '+m[2];
+  if(m=/^Осталось ([0-9]+) из ([0-9]+), с (.+)$/.exec(s))return 'Залишилось '+m[1]+' з '+m[2]+', з '+m[3];
+  if(m=/^Уроки закончились, с (.+)$/.exec(s))return 'Уроки закінчилися, з '+m[1];
+  if(m=/^🎄 До Нового года: ([0-9]+) /.exec(s))return '🎄 До Нового року: '+m[1]+' '+ukPl(+m[1],'день','дні','днів');
+  if(m=/^Кабинет (.+)$/.exec(s))return 'Кабінет '+m[1];
+  if(m=/^Новый урок, (.+)$/.exec(s))return 'Новий урок, '+tokMap(m[1]);
+  if(m=/^Нашёл уроков: ([0-9]+)$/.exec(s))return 'Знайшов уроків: '+m[1];
+  if(m=/^([12]) группа$/.exec(s))return m[1]+' група';
+  if(m=/^(.*)[.] Время поставлено по звонкам[.] Проверь результат после добавления[.]$/.exec(s))return m[1]+'. Час виставлено за дзвінками. Перевір результат після додавання.';
+  if(m=/^(.*) [(]код: (.*)[)]$/.exec(s))return tr(m[1])+' (код: '+m[2]+')';
+  if(m=/^(🎅 )?([А-Яа-яЁё]+) ([0-9]{4})$/.exec(s))return (m[1]||'')+tokMap(m[2])+' '+m[3];
+  if(/^[0-9]+( [а-я]+)?–[0-9]+ [а-я]+$/.test(s))return tokMap(s);
+  return s}
+function procText(n){var cur=n.nodeValue;if(n.__t===undefined||cur!==n.__t)n.__o=cur;var t=LANG==='uk'?tr(n.__o):n.__o;n.__t=t;if(t!==cur)n.nodeValue=t}
+function procEl(e){if(e.tagName!=='INPUT')return;var cur=e.getAttribute('placeholder');if(cur===null)return;if(e.__pt===undefined||cur!==e.__pt)e.__po=cur;var t=LANG==='uk'?tr(e.__po):e.__po;e.__pt=t;if(t!==cur)e.setAttribute('placeholder',t)}
+function walk(n){if(n.nodeType===3)procText(n);else if(n.nodeType===1){if(n.tagName==='SCRIPT'||n.tagName==='STYLE')return;procEl(n);for(var c=n.firstChild;c;c=c.nextSibling)walk(c)}}
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='childList')Array.prototype.forEach.call(m.addedNodes,function(x){walk(x)});else if(m.type==='characterData')procText(m.target)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function setLangUI(){var bs=$('lang').children;for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-l')===LANG?'on':''}
+function setLang(l){LANG=l;try{localStorage.setItem('schedule-lang',l)}catch(e){}document.documentElement.lang=l;document.title=l==='uk'?'Розклад уроків':'Расписание уроков';walk(document.body);setLangUI();render()}
+Array.prototype.forEach.call($('lang').children,function(b){b.onclick=function(){setLang(b.getAttribute('data-l'))}});
+$('photoView').onclick=photoView;
 render();
+setLangUI();if(LANG==='uk')setLang('uk');
 setInterval(function(){if(!$("modal").firstChild)render()},30000);
 </script>
 </body>
